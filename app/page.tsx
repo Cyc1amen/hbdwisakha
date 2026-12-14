@@ -1,69 +1,99 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useState } from "react";
+import { motion } from "motion/react";
+import { Cake, ChevronDown, Flame, Sparkles } from "lucide-react";
+import {
+  BirthdayDeck,
+  DEFAULT_MEMORIES,
+  type BirthdayMemory,
+} from "@/components/ui/scroll-stacking-cards";
+
+const GROUND_COLOR = "#FAF6F1";
+
+// แก้ไขชื่อ อายุ รูปภาพ และข้อความอวยพรตรงนี้
+const BIRTHDAY_PERSON = "ชื่อเจ้าของวันเกิด";
+const BIRTHDAY_DATE = "14 DECEMBER 2026";
+
+const MEMORIES: BirthdayMemory[] = [
+  ...DEFAULT_MEMORIES,
+  // เพิ่มการ์ดใบที่ 5 ได้ที่นี่ หรือนำรูปใส่ใน /public/images/ แล้วเปลี่ยนเป็น "/images/pic1.jpg"
+];
+
+export default function HappyBirthdayPage() {
+  const [candleBlown, setCandleBlown] = useState(false);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
+    <main
+      className="min-h-dvh w-full font-sans text-[#1C1917] selection:bg-rose-200"
+      style={{ background: GROUND_COLOR }}
+    >
+      {/* 1. หน้าเปิดสำหรับมือถือ */}
+      <section className="relative flex min-h-[100svh] flex-col items-center justify-between px-6 py-12 text-center">
+        <div className="inline-flex items-center gap-2 rounded-full border border-stone-200 bg-white/80 px-4 py-1.5 text-xs font-medium tracking-[0.18em] text-stone-600 shadow-xs">
+          <Sparkles className="size-3.5 text-rose-500" />
+          {BIRTHDAY_DATE}
+        </div>
+
+        <div className="my-auto max-w-sm">
+          <p className="text-sm font-medium tracking-widest uppercase text-rose-600">
+            Happy Birthday
+          </p>
+          <h1 className="mt-3 text-5xl font-bold tracking-tight text-stone-900 sm:text-6xl">
+            {BIRTHDAY_PERSON}
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="mt-4 text-[15px] leading-relaxed text-stone-600">
+            รวมความทรงจำและคำอวยพรเล็กๆ ไว้ให้ในนี้แล้ว
+            เลื่อนขึ้นเพื่อเปิดดูการ์ดทีละใบ และแตะที่มุมขวาล่างของแต่ละรูปเพื่ออ่านข้อความนะ
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        <motion.div
+          animate={{ y: [0, 6, 0] }}
+          transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+          className="flex flex-col items-center gap-1 text-xs font-medium text-stone-500"
+        >
+          <span>เลื่อนขึ้นเพื่อเริ่มต้น</span>
+          <ChevronDown className="size-4" />
+        </motion.div>
+      </section>
+
+      {/* 2. การ์ดซ้อน 3D */}
+      <BirthdayDeck memories={MEMORIES} ground={GROUND_COLOR} />
+
+      {/* 3. ส่วนปิดท้าย: เป่าเทียนอธิษฐาน */}
+      <footer className="mx-auto flex min-h-[85svh] max-w-md flex-col items-center justify-center px-6 py-16 text-center">
+        <div className="relative mb-6 grid size-20 place-items-center rounded-full bg-rose-100 text-rose-600">
+          {!candleBlown ? (
+            <motion.div
+              animate={{ scale: [1, 1.15, 0.95, 1.1, 1], rotate: [-2, 2, -1, 0] }}
+              transition={{ duration: 1.4, repeat: Infinity }}
+            >
+              <Flame className="size-10 fill-amber-400 text-rose-500" />
+            </motion.div>
+          ) : (
+            <Cake className="size-10 text-rose-600" />
+          )}
         </div>
-      </main>
-    </div>
+
+        <h2 className="text-3xl font-bold tracking-tight text-stone-900">
+          {candleBlown ? "สุขสันต์วันเกิดนะ!" : "หลับตาแล้วอธิษฐาน"}
+        </h2>
+
+        <p className="mt-3 text-[15px] leading-relaxed text-stone-600">
+          {candleBlown
+            ? "ขอให้ทุกอย่างที่อธิษฐานไว้เป็นจริง และขอให้ปีนี้เต็มไปด้วยความสุขมากกว่าทุกปีที่ผ่านมา"
+            : "เมื่อคิดคำอธิษฐานเสร็จแล้ว กดปุ่มด้านล่างเพื่อเป่าเทียนได้เลย"}
+        </p>
+
+        <button
+          type="button"
+          onClick={() => setCandleBlown((prev) => !prev)}
+          className="mt-8 inline-flex items-center gap-2 rounded-full bg-stone-900 px-7 py-3.5 text-sm font-semibold text-white shadow-lg transition-transform active:scale-95"
+        >
+          {candleBlown ? "จุดเทียนใหม่อีกครั้ง" : "เป่าเทียน"}
+        </button>
+      </footer>
+    </main>
   );
 }
