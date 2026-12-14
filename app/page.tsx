@@ -37,9 +37,6 @@ const BIRTHDAY_DATE_LABEL = "14 DECEMBER 2026";
 const BIRTH_DATE_ISO = "2006-12-14T00:00:00";
 const GROUND_COLOR = "#FAF6F1";
 
-// จำนวนกล่องที่เปิดได้ในต้นคริสต์มาส (ตั้ง 24 = เปิดได้ทุกกล่องทันทีในวันเกิด)
-const UNLOCKED_BOX_COUNT = 24;
-
 const MEMORIES: BirthdayMemory[] = [
   ...DEFAULT_MEMORIES,
   // ใส่รูปจริงใน public/images/ แล้วเปลี่ยน image เป็น "/images/pic1.jpg"
@@ -221,7 +218,6 @@ export default function HappyBirthdayPage() {
               ornaments={ORNAMENTS}
               backdrop={BACKDROP}
               star={STAR}
-              unlockedCount={UNLOCKED_BOX_COUNT}
               italicFont=""
             />
 
@@ -399,7 +395,6 @@ function CandleAndStorySection({
       setMicActive(false);
     }
 
-    // โชว์ควันเทียนและพลุเหนือเค้ก 1.3 วินาที แล้วค่อยเปิดการ์ด IG Story
     revealTimeoutRef.current = window.setTimeout(() => {
       setShowStoryCard(true);
     }, 1300);
@@ -508,7 +503,6 @@ function CandleAndStorySection({
 
       {!showStoryCard ? (
         <>
-          {/* เค้กวันเกิด 2 ชั้นพร้อมเทียน */}
           <div className="mb-4">
             <BirthdayCake progress={holdProgress} blown={candleBlown} />
           </div>
