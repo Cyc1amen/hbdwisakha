@@ -218,7 +218,6 @@ export default function HappyBirthdayPage() {
               ornaments={ORNAMENTS}
               backdrop={BACKDROP}
               star={STAR}
-              italicFont=""
             />
 
             {/* 3. การ์ดความทรงจำซ้อน 3D */}
