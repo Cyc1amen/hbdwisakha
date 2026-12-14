@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   AnimatePresence,
   MotionConfig,
@@ -32,7 +32,7 @@ export const DEFAULT_MEMORIES: BirthdayMemory[] = [
     message:
       "สุขสันต์วันเกิดนะ ขอให้ปีนี้เป็นปีที่ใจดีกับเธอ มีแต่รอยยิ้ม เรื่องดีๆ และสุขภาพที่แข็งแรงในทุกวัน",
     image:
-      "https://images.unsplash.com/photo-1542826438-bd32f43d626f?auto=format&fit=crop&w=900&q=80",
+      "https://images.unsplash.com/photo-1542826438-bd32f43d626f?auto=format&fit=crop&w=800&q=75",
     accent: "#E11D48",
   },
   {
@@ -42,7 +42,7 @@ export const DEFAULT_MEMORIES: BirthdayMemory[] = [
     message:
       "ขอบคุณที่ผ่านเรื่องราวต่างๆ มาด้วยกัน ปีที่ผ่านมาเธอเก่งมากแล้ว ปีนี้ขอให้สมหวังในทุกอย่างที่ตั้งใจไว้เลยนะ",
     image:
-      "https://images.unsplash.com/photo-1518554372478-7ab26b40390d?auto=format&fit=crop&w=900&q=80",
+      "https://images.unsplash.com/photo-1518554372478-7ab26b40390d?auto=format&fit=crop&w=800&q=75",
     accent: "#D97706",
   },
   {
@@ -52,7 +52,7 @@ export const DEFAULT_MEMORIES: BirthdayMemory[] = [
     message:
       "ไม่ว่าจะเจอเรื่องเหนื่อยแค่ไหน ขอให้รู้ไว้ว่ายังมีคนที่คอยซัพพอร์ตและยินดีกับทุกความสำเร็จของเธอเสมอ",
     image:
-      "https://images.unsplash.com/photo-1527481138388-31827a7c94d5?auto=format&fit=crop&w=900&q=80",
+      "https://images.unsplash.com/photo-1527481138388-31827a7c94d5?auto=format&fit=crop&w=800&q=75",
     accent: "#7C3AED",
   },
   {
@@ -62,7 +62,7 @@ export const DEFAULT_MEMORIES: BirthdayMemory[] = [
     message:
       "ขอให้คำอธิษฐานในปีนี้เป็นจริงทุกข้อ และขอให้มีความสุขกับทุกก้าวใหม่ที่กำลังจะมาถึงนะ!",
     image:
-      "https://images.unsplash.com/photo-1520716963369-9b24de965de4?auto=format&fit=crop&w=900&q=80",
+      "https://images.unsplash.com/photo-1520716963369-9b24de965de4?auto=format&fit=crop&w=800&q=75",
     accent: "#059669",
   },
 ];
@@ -95,18 +95,26 @@ export function BirthdayDeck({
   const count = memories.length;
   const [activeIndex, setActiveIndex] = useState(0);
 
+  // สั่งโหลดรูปทั้งหมดเข้า Cache ล่วงหน้าทันทีที่เข้าหน้าเว็บ
+  useEffect(() => {
+    memories.forEach((m) => {
+      const img = new window.Image();
+      img.src = m.image;
+    });
+  }, [memories]);
+
   const { scrollYProgress } = useScroll({
     target: deck,
     offset: ["start start", "end end"],
   });
 
+  // ปรับค่า Spring ให้ตอบสนองนิ้วไถบนมือถือทันที ไม่หน่วง
   const progress = useSpring(scrollYProgress, {
-    stiffness: 360,
-    damping: 46,
-    mass: 0.35,
+    stiffness: 440,
+    damping: 42,
+    mass: 0.25,
   });
 
-  // ติดตามว่าการ์ดใบไหนอยู่ด้านหน้าสุด เพื่อเปลี่ยนสี Ambient Glow และ Progress Dots
   useMotionValueEvent(progress, "change", (v) => {
     let current = 0;
     for (let j = 1; j < count; j++) {
@@ -144,19 +152,21 @@ export function BirthdayDeck({
         style={{ height: `${Math.max(1, count) * 100}svh` }}
         aria-label="Birthday Memory Deck"
       >
-        <div className="sticky top-0 grid h-[100svh] place-items-center overflow-hidden px-4 [perspective:1400px] sm:px-8">
-          {/* Ambient Glow เปลี่ยนสีตามการ์ดใบปัจจุบัน */}
+        <div className="sticky top-0 grid h-[100svh] place-items-center overflow-hidden px-4 [perspective:1200px] sm:px-8">
+          {/* ใช้ radial-gradient แทน CSS blur เพื่อไม่ให้กิน GPU มือถือ */}
           <div
             aria-hidden
-            className="pointer-events-none absolute top-1/2 left-1/2 h-[440px] w-[440px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-20 blur-[90px] transition-colors duration-700"
-            style={{ backgroundColor: activeColor }}
+            className="pointer-events-none absolute top-1/2 left-1/2 h-[480px] w-[480px] -translate-x-1/2 -translate-y-1/2 rounded-full transition-opacity duration-500"
+            style={{
+              background: `radial-gradient(circle, ${activeColor}2E 0%, transparent 70%)`,
+            }}
           />
 
-          {/* จุดบอกตำแหน่งการ์ด (Progress Dots) ด้านขวา */}
+          {/* จุดบอกตำแหน่งการ์ดด้านขวา */}
           {count > 1 && (
             <div
               aria-label="ลำดับการ์ด"
-              className="fixed right-2.5 top-1/2 z-30 flex -translate-y-1/2 flex-col gap-2 rounded-full bg-white/60 px-1.5 py-2 backdrop-blur-md sm:right-5"
+              className="fixed right-2.5 top-1/2 z-30 flex -translate-y-1/2 flex-col gap-2 rounded-full bg-white/85 px-1.5 py-2 shadow-xs sm:right-5"
             >
               {memories.map((m, idx) => {
                 const isActive = idx === activeIndex;
@@ -166,7 +176,7 @@ export function BirthdayDeck({
                     type="button"
                     onClick={() => jumpToCard(idx)}
                     aria-label={`ไปยังการ์ดใบที่ ${idx + 1}`}
-                    className="group relative flex size-3 items-center justify-center"
+                    className="relative flex size-3 items-center justify-center"
                   >
                     <span
                       className={cn(
@@ -222,24 +232,20 @@ function MemoryCard({
     return Math.min(3, n);
   };
 
+  // ใช้เฉพาะ transform (y, rotateX, scale) และ opacity เพื่อล็อก 60fps บนมือถือ
   const y = useTransform(
     progress,
     (v) => `${(1 - arrived(i, v, count)) * 106 - above(v) * 4.5}svh`
   );
   const rotateX = useTransform(
     progress,
-    (v) => -(1 - arrived(i, v, count)) * 26 + above(v) * 4.5
+    (v) => -(1 - arrived(i, v, count)) * 24 + above(v) * 4.5
   );
   const scale = useTransform(
     progress,
-    (v) => 0.9 + 0.1 * arrived(i, v, count) - above(v) * 0.045
+    (v) => 0.92 + 0.08 * arrived(i, v, count) - above(v) * 0.045
   );
-  const filter = useTransform(
-    progress,
-    (v) =>
-      `blur(${((1 - arrived(i, v, count)) ** 2 * 8 + above(v) * 0.9).toFixed(2)}px)`
-  );
-  const dim = useTransform(progress, (v) => above(v) * 0.16);
+  const dim = useTransform(progress, (v) => above(v) * 0.18);
   const stillY = useTransform(progress, (v) =>
     arrived(i, v, count) >= 0.5 ? "0svh" : "110svh"
   );
@@ -252,13 +258,12 @@ function MemoryCard({
   return (
     <motion.article
       aria-label={`${memory.title}: ${memory.subtitle}`}
-      className="col-start-1 row-start-1 mt-[2svh] w-full max-w-[400px] origin-[50%_25%] will-change-[transform,filter] sm:max-w-[440px]"
+      className="col-start-1 row-start-1 mt-[2svh] w-full max-w-[400px] origin-[50%_25%] transform-gpu will-change-transform sm:max-w-[440px]"
       style={{
         zIndex: i + 1,
-        ...(still ? { y: stillY } : { y, rotateX, scale, filter }),
+        ...(still ? { y: stillY } : { y, rotateX, scale }),
       }}
     >
-      {/* แตะตรงไหนบนการ์ดก็ได้เพื่อสลับเปิด/ปิดข้อความ */}
       <div
         role="button"
         tabIndex={0}
@@ -269,20 +274,21 @@ function MemoryCard({
             handleToggle();
           }
         }}
-        className="relative cursor-pointer select-none overflow-hidden rounded-[26px] shadow-[0_32px_70px_-24px_rgba(20,14,10,0.42)] outline-none"
+        className="relative cursor-pointer select-none overflow-hidden rounded-[26px] shadow-[0_24px_50px_-20px_rgba(20,14,10,0.38)] outline-none"
         style={{ background: ground }}
       >
-        {/* หมายเลขการ์ดมุมซ้ายบน */}
-        <div className="pointer-events-none absolute top-4 left-4 z-10 rounded-full bg-black/35 px-3 py-1 text-xs font-medium tracking-wider text-white backdrop-blur-md">
+        {/* หมายเลขการ์ดมุมซ้ายบน (ใช้สีทึบโปร่งแสงแทน backdrop-blur) */}
+        <div className="pointer-events-none absolute top-4 left-4 z-10 rounded-full bg-black/55 px-3 py-1 text-xs font-medium tracking-wider text-white">
           {String(i + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
         </div>
 
-        {/* รูปภาพแนวตั้ง 3:4 */}
+        {/* โหลดรูปทั้งหมดทันทีด้วย loading="eager" เพื่อไม่ให้ค้างตอนไถการ์ด */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={memory.image}
           alt={memory.title}
-          loading={i < 2 ? "eager" : "lazy"}
+          loading="eager"
+          fetchPriority={i < 2 ? "high" : "auto"}
           decoding="async"
           className="block aspect-[3/4] w-full object-cover object-center"
         />
@@ -293,11 +299,11 @@ function MemoryCard({
         <AnimatePresence>
           {isOpen && (
             <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 12 }}
-              transition={{ duration: 0.22 }}
-              className="absolute inset-0 z-20 flex flex-col justify-between bg-black/78 p-6 text-white backdrop-blur-md"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
+              className="absolute inset-0 z-20 flex flex-col justify-between bg-black/85 p-6 text-white"
             >
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium tracking-widest uppercase text-white/75">
@@ -381,7 +387,6 @@ function CornerAction({
           </span>
         </span>
         <span className="relative grid size-11 shrink-0 place-items-center">
-          {/* เอฟเฟกต์กระเพื่อมบอกให้แตะเฉพาะการ์ดใบแรก */}
           {isFirst && (
             <span
               className="absolute inset-0 animate-ping rounded-full opacity-40"

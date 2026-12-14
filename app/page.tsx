@@ -620,4 +620,17 @@ function ConfettiBurst() {
       ))}
     </div>
   );
+  export default function HappyBirthdayPage() {
+  const [unlocked, setUnlocked] = useState(!ENABLE_LOCK_SCREEN);
+
+  // โหลดรูปรอไว้ตั้งแต่ตอนอยู่หน้าใส่รหัส
+  useEffect(() => {
+    MEMORIES.forEach((m) => {
+      const img = new window.Image();
+      img.src = m.image;
+    });
+  }, []);
+
+  return (
+    // ... โค้ดส่วน return เดิมทั้งหมด ...
 }
