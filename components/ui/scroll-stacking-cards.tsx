@@ -5,6 +5,7 @@ import {
   AnimatePresence,
   MotionConfig,
   motion,
+  useMotionValueEvent,
   useReducedMotion,
   useScroll,
   useSpring,
@@ -18,11 +19,8 @@ export type BirthdayMemory = {
   id: string;
   title: string;
   subtitle: string;
-  /** ข้อความคำอวยพรหรือเรื่องราวที่จะแสดงเมื่อกดปุ่มมุมล่างขวา */
   message: string;
-  /** แนะนำให้ใช้รูปแนวตั้ง (3:4 หรือ 4:5) เพื่อความสวยงามบนมือถือ */
   image: string;
-  /** สีปุ่มประจำการ์ด */
   accent: string;
 };
 
@@ -30,7 +28,7 @@ export const DEFAULT_MEMORIES: BirthdayMemory[] = [
   {
     id: "chapter-1",
     title: "Happy Birthday!",
-    subtitle: "เลื่อนขึ้นเพื่อเปิดดูทีละใบ",
+    subtitle: "แตะที่รูปเพื่ออ่านข้อความ",
     message:
       "สุขสันต์วันเกิดนะ ขอให้ปีนี้เป็นปีที่ใจดีกับเธอ มีแต่รอยยิ้ม เรื่องดีๆ และสุขภาพที่แข็งแรงในทุกวัน",
     image:
@@ -81,7 +79,6 @@ function arrived(j: number, v: number, count: number) {
 
 export type BirthdayDeckProps = {
   memories?: BirthdayMemory[];
-  /** สีพื้นหลังของหน้าเว็บ (ใช้เติมมุมเว้าโค้งของปุ่มให้เนียนไปกับพื้นหลัง) */
   ground?: string;
   className?: string;
   children?: ReactNode;
@@ -96,6 +93,7 @@ export function BirthdayDeck({
   const deck = useRef<HTMLElement | null>(null);
   const reduce = useReducedMotion() ?? false;
   const count = memories.length;
+  const [activeIndex, setActiveIndex] = useState(0);
 
   const { scrollYProgress } = useScroll({
     target: deck,
@@ -108,6 +106,36 @@ export function BirthdayDeck({
     mass: 0.35,
   });
 
+  // ติดตามว่าการ์ดใบไหนอยู่ด้านหน้าสุด เพื่อเปลี่ยนสี Ambient Glow และ Progress Dots
+  useMotionValueEvent(progress, "change", (v) => {
+    let current = 0;
+    for (let j = 1; j < count; j++) {
+      if (arrived(j, v, count) >= 0.55) {
+        current = j;
+      }
+    }
+    if (current !== activeIndex) {
+      setActiveIndex(current);
+    }
+  });
+
+  const jumpToCard = (targetIdx: number) => {
+    if (!deck.current || count <= 1) return;
+    const rect = deck.current.getBoundingClientRect();
+    const deckTop = window.scrollY + rect.top;
+    const scrollableDistance = deck.current.offsetHeight - window.innerHeight;
+    const span = count - 1;
+    const targetV =
+      targetIdx === 0 ? 0 : Math.min(1, (targetIdx - 1 + ENTER) / span);
+
+    window.scrollTo({
+      top: deckTop + targetV * scrollableDistance,
+      behavior: "smooth",
+    });
+  };
+
+  const activeColor = memories[activeIndex]?.accent ?? "#E11D48";
+
   return (
     <MotionConfig reducedMotion="user">
       <section
@@ -117,6 +145,42 @@ export function BirthdayDeck({
         aria-label="Birthday Memory Deck"
       >
         <div className="sticky top-0 grid h-[100svh] place-items-center overflow-hidden px-4 [perspective:1400px] sm:px-8">
+          {/* Ambient Glow เปลี่ยนสีตามการ์ดใบปัจจุบัน */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-1/2 h-[440px] w-[440px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-20 blur-[90px] transition-colors duration-700"
+            style={{ backgroundColor: activeColor }}
+          />
+
+          {/* จุดบอกตำแหน่งการ์ด (Progress Dots) ด้านขวา */}
+          {count > 1 && (
+            <div
+              aria-label="ลำดับการ์ด"
+              className="fixed right-2.5 top-1/2 z-30 flex -translate-y-1/2 flex-col gap-2 rounded-full bg-white/60 px-1.5 py-2 backdrop-blur-md sm:right-5"
+            >
+              {memories.map((m, idx) => {
+                const isActive = idx === activeIndex;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => jumpToCard(idx)}
+                    aria-label={`ไปยังการ์ดใบที่ ${idx + 1}`}
+                    className="group relative flex size-3 items-center justify-center"
+                  >
+                    <span
+                      className={cn(
+                        "block rounded-full transition-all duration-300",
+                        isActive ? "h-4 w-1.5" : "size-1.5 bg-stone-400/70"
+                      )}
+                      style={isActive ? { backgroundColor: m.accent } : undefined}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           {memories.map((memory, i) => (
             <MemoryCard
               key={memory.id}
@@ -180,17 +244,32 @@ function MemoryCard({
     arrived(i, v, count) >= 0.5 ? "0svh" : "110svh"
   );
 
+  const handleToggle = () => {
+    navigator.vibrate?.(15);
+    setIsOpen((prev) => !prev);
+  };
+
   return (
     <motion.article
       aria-label={`${memory.title}: ${memory.subtitle}`}
-      className="col-start-1 row-start-1 mt-[3svh] w-full max-w-[420px] origin-[50%_25%] will-change-[transform,filter] sm:max-w-[460px]"
+      className="col-start-1 row-start-1 mt-[2svh] w-full max-w-[400px] origin-[50%_25%] will-change-[transform,filter] sm:max-w-[440px]"
       style={{
         zIndex: i + 1,
         ...(still ? { y: stillY } : { y, rotateX, scale, filter }),
       }}
     >
+      {/* แตะตรงไหนบนการ์ดก็ได้เพื่อสลับเปิด/ปิดข้อความ */}
       <div
-        className="relative overflow-hidden rounded-[26px] shadow-[0_32px_70px_-24px_rgba(20,14,10,0.42)]"
+        role="button"
+        tabIndex={0}
+        onClick={handleToggle}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            handleToggle();
+          }
+        }}
+        className="relative cursor-pointer select-none overflow-hidden rounded-[26px] shadow-[0_32px_70px_-24px_rgba(20,14,10,0.42)] outline-none"
         style={{ background: ground }}
       >
         {/* หมายเลขการ์ดมุมซ้ายบน */}
@@ -198,7 +277,7 @@ function MemoryCard({
           {String(i + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
         </div>
 
-        {/* รูปภาพหลัก เน้นแนวตั้ง 3:4 สำหรับมือถือ */}
+        {/* รูปภาพแนวตั้ง 3:4 */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={memory.image}
@@ -208,10 +287,9 @@ function MemoryCard({
           className="block aspect-[3/4] w-full object-cover object-center"
         />
 
-        {/* ไล่เงาบางๆ ด้านล่างเพื่อให้การ์ดดูมีมิติ */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/35 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/40 to-transparent" />
 
-        {/* แถบข้อความคำอวยพรเมื่อผู้ใช้กดเปิดอ่าน */}
+        {/* หน้าต่างข้อความคำอวยพร */}
         <AnimatePresence>
           {isOpen && (
             <motion.div
@@ -219,16 +297,22 @@ function MemoryCard({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 12 }}
               transition={{ duration: 0.22 }}
-              className="absolute inset-0 z-20 flex flex-col justify-between bg-black/75 p-6 text-white backdrop-blur-md"
+              className="absolute inset-0 z-20 flex flex-col justify-between bg-black/78 p-6 text-white backdrop-blur-md"
             >
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium tracking-widest uppercase text-white/75">
-                  <Heart className="size-3.5 fill-current" style={{ color: memory.accent }} />
+                  <Heart
+                    className="size-3.5 fill-current"
+                    style={{ color: memory.accent }}
+                  />
                   Birthday Note
                 </span>
                 <button
                   type="button"
-                  onClick={() => setIsOpen(false)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsOpen(false);
+                  }}
                   aria-label="ปิดข้อความ"
                   className="grid size-9 place-items-center rounded-full bg-white/15 text-white active:scale-90"
                 >
@@ -237,23 +321,21 @@ function MemoryCard({
               </div>
 
               <div className="my-auto py-4">
-                <h3 className="text-2xl font-semibold tracking-tight">{memory.title}</h3>
+                <h3 className="text-2xl font-semibold tracking-tight">
+                  {memory.title}
+                </h3>
                 <p className="mt-3 text-[15px] leading-relaxed text-white/90">
                   {memory.message}
                 </p>
               </div>
 
-              <p className="text-xs text-white/60">แตะปุ่ม X เพื่อกลับไปดูรูป</p>
+              <p className="text-xs text-white/60">แตะที่การ์ดอีกครั้งเพื่อกลับไปดูรูป</p>
             </motion.div>
           )}
         </AnimatePresence>
 
-        {/* ปุ่มมุมล่างขวาแบบเว้าโค้ง (Corner Cutout) */}
-        <CornerAction
-          memory={memory}
-          ground={ground}
-          onOpen={() => setIsOpen(true)}
-        />
+        {/* ปุ่มมุมล่างขวาแบบเว้าโค้ง */}
+        <CornerAction memory={memory} ground={ground} isFirst={i === 0} />
 
         {/* เงาหรี่แสงเมื่อมีการ์ดใบใหม่ทับด้านบน */}
         <motion.div
@@ -269,11 +351,11 @@ function MemoryCard({
 function CornerAction({
   memory,
   ground,
-  onOpen,
+  isFirst,
 }: {
   memory: BirthdayMemory;
   ground: string;
-  onOpen: () => void;
+  isFirst: boolean;
 }) {
   const R = 18;
   const corner = (
@@ -283,17 +365,14 @@ function CornerAction({
   );
 
   return (
-    <div className="absolute right-0 bottom-0 z-10">
-      <div className="pointer-events-none absolute right-0 bottom-full">{corner}</div>
-      <div className="pointer-events-none absolute right-full bottom-0">{corner}</div>
-      <button
-        type="button"
-        onClick={onOpen}
-        aria-label={`เปิดอ่านคำอวยพร: ${memory.title}`}
-        className="group flex items-center gap-3 rounded-tl-[20px] py-2.5 pr-1.5 pl-4 text-left text-[#1C1917] outline-none active:scale-[0.98]"
+    <div className="pointer-events-none absolute right-0 bottom-0 z-10">
+      <div className="absolute right-0 bottom-full">{corner}</div>
+      <div className="absolute right-full bottom-0">{corner}</div>
+      <div
+        className="flex items-center gap-3 rounded-tl-[20px] py-2.5 pr-1.5 pl-4 text-left text-[#1C1917]"
         style={{ background: ground }}
       >
-        <span className="flex max-w-[170px] flex-col leading-tight">
+        <span className="flex max-w-[165px] flex-col leading-tight">
           <span className="truncate text-[15px] font-semibold tracking-[-0.015em]">
             {memory.title}
           </span>
@@ -301,13 +380,22 @@ function CornerAction({
             {memory.subtitle}
           </span>
         </span>
-        <span
-          className="grid size-11 shrink-0 place-items-center rounded-full text-white transition-transform duration-200 ease-out group-active:scale-90"
-          style={{ background: memory.accent }}
-        >
-          <MessageCircleHeart className="size-5" strokeWidth={2.2} />
+        <span className="relative grid size-11 shrink-0 place-items-center">
+          {/* เอฟเฟกต์กระเพื่อมบอกให้แตะเฉพาะการ์ดใบแรก */}
+          {isFirst && (
+            <span
+              className="absolute inset-0 animate-ping rounded-full opacity-40"
+              style={{ backgroundColor: memory.accent }}
+            />
+          )}
+          <span
+            className="relative grid size-11 place-items-center rounded-full text-white"
+            style={{ background: memory.accent }}
+          >
+            <MessageCircleHeart className="size-5" strokeWidth={2.2} />
+          </span>
         </span>
-      </button>
+      </div>
     </div>
   );
 }
